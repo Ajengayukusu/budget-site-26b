@@ -1,186 +1,135 @@
-// HomeLedger's store: a single state object, written to localStorage on
-// every change, plus the sums each page needs. The first visit seeds the
-// starter household from data.js; from then on, the household's own
-// figures are the ones that count.
+// HomeLedger's state: one object kept in localStorage, seeded from
+// data.js on first visit. Every change goes through the helpers here
+// so the pages always render from the same figures.
 
-import { seedState, EXPENSE_CATEGORIES } from './data.js';
-import { monthKeyOf, recentMonths } from './money.js';
+import { buildSeed, CURRENT_MONTH } from "./data.js";
+import { monthOf } from "./money.js";
 
-const STORAGE_KEY = 'homeledger-state-v1';
+const STORAGE_KEY = "homeledger-v1";
 
-let state = load();
+function freshState() {
+  const seed = buildSeed();
+  return {
+    transactions: seed.transactions,
+    budgets: seed.budgets,
+    goals: seed.goals,
+    bills: seed.bills,
+    seededAt: CURRENT_MONTH,
+  };
+}
 
-function load() {
+export function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.version === 1 && Array.isArray(parsed.transactions)) return parsed;
+      if (parsed && Array.isArray(parsed.transactions) && parsed.budgets) return parsed;
     }
-  } catch {
-    // A damaged save must never lock a household out of its own budget.
+  } catch (err) {
+    // A damaged save falls back to the seed rather than a blank page.
   }
-  const fresh = seedState();
-  persist(fresh);
-  return fresh;
-}
-
-function persist(next = state) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Storage full or blocked: the site still works for this visit.
-  }
-}
-
-export function getState() {
+  const state = freshState();
+  saveState(state);
   return state;
 }
 
-export function resetToStarter() {
-  state = seedState();
-  persist();
+export function saveState(state) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-// --- Transactions -----------------------------------------------------------
-
-export function addTransaction({ date, type, category, note, amount }) {
-  const entry = {
-    id: `tx-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
-    date,
-    type,
-    category,
-    note: note.trim(),
-    amount,
-  };
-  state.transactions.push(entry);
-  state.transactions.sort((a, b) => (a.date < b.date ? -1 : 1));
-  persist();
-  return entry;
+export function resetState() {
+  const state = freshState();
+  saveState(state);
+  return state;
 }
 
-export function deleteTransaction(id) {
-  state.transactions = state.transactions.filter((t) => t.id !== id);
-  persist();
+export function monthTransactions(state, month) {
+  return state.transactions.filter((t) => monthOf(t.date) === month);
 }
 
-export function transactionsInMonth(monthKey) {
-  return state.transactions.filter((t) => monthKeyOf(t.date) === monthKey);
+export function monthIncome(state, month) {
+  return monthTransactions(state, month)
+    .filter((t) => t.amount > 0)
+    .reduce((sum, t) => sum + t.amount, 0);
 }
 
-export function sumByType(list, type) {
-  return list.filter((t) => t.type === type).reduce((sum, t) => sum + t.amount, 0);
+export function monthSpent(state, month, keys) {
+  return monthTransactions(state, month)
+    .filter((t) => t.amount < 0 && (!keys || keys.includes(t.category)))
+    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 }
 
-// Money in, money out and what is left, for one month.
-export function monthTotals(monthKey) {
-  const list = transactionsInMonth(monthKey);
-  const income = sumByType(list, 'income');
-  const spent = sumByType(list, 'expense');
-  return { income, spent, left: income - spent, count: list.length };
-}
-
-// Spending per expense category for one month, biggest first, zeros dropped.
-export function categoryTotals(monthKey) {
-  const totals = new Map();
-  for (const t of transactionsInMonth(monthKey)) {
-    if (t.type !== 'expense') continue;
-    totals.set(t.category, (totals.get(t.category) || 0) + t.amount);
+export function spentByCategory(state, month) {
+  const out = {};
+  for (const t of monthTransactions(state, month)) {
+    if (t.amount >= 0 || t.category === "income") continue;
+    out[t.category] = (out[t.category] || 0) + Math.abs(t.amount);
   }
-  return [...totals.entries()]
-    .map(([id, total]) => ({ id, total }))
-    .sort((a, b) => b.total - a.total);
+  return out;
 }
 
-// Money in against money out for the last n months ending at monthKey.
-export function monthlySeries(monthKey, n = 6) {
-  return recentMonths(monthKey, n).map((key) => ({ key, ...monthTotals(key) }));
+export function addTransaction(state, fields) {
+  const tx = {
+    id: "u" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36),
+    date: fields.date,
+    payee: fields.payee.trim(),
+    category: fields.category,
+    amount: fields.kind === "income" ? Math.abs(fields.amount) : -Math.abs(fields.amount),
+  };
+  state.transactions.unshift(tx);
+  saveState(state);
+  return tx;
 }
 
-// Average spend per day so far in a month, and the month-end total the
-// household reaches if it keeps spending at that pace.
-export function dailyPace(monthKey) {
-  const { spent } = monthTotals(monthKey);
-  const [year, month] = monthKey.split('-').map(Number);
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const now = new Date();
-  const isCurrent = monthKeyOf(now) === monthKey;
-  const elapsed = isCurrent ? now.getDate() : daysInMonth;
-  const perDay = elapsed > 0 ? spent / elapsed : 0;
-  return { perDay, projected: perDay * daysInMonth, daysInMonth, elapsed };
+export function deleteTransaction(state, id) {
+  state.transactions = state.transactions.filter((t) => t.id !== id);
+  saveState(state);
 }
 
-// --- Budgets ----------------------------------------------------------------
-
-export function budgetFor(categoryId) {
-  return state.budgets[categoryId] || 0;
+export function setBudget(state, key, amount) {
+  state.budgets[key] = Math.max(0, Math.round(amount));
+  saveState(state);
 }
 
-export function setBudget(categoryId, amount) {
-  if (amount > 0) state.budgets[categoryId] = amount;
-  else delete state.budgets[categoryId];
-  persist();
-}
-
-// Every expense category with its limit, its spend and what is left, for a month.
-export function budgetRows(monthKey) {
-  const spent = new Map(categoryTotals(monthKey).map((row) => [row.id, row.total]));
-  return EXPENSE_CATEGORIES.map((cat) => {
-    const limit = budgetFor(cat.id);
-    const used = spent.get(cat.id) || 0;
-    return { ...cat, limit, used, left: limit - used, ratio: limit > 0 ? used / limit : 0 };
-  });
-}
-
-// --- Goals ------------------------------------------------------------------
-
-export function addGoal({ name, target, due }) {
-  state.goals.push({
-    id: `goal-${Date.now().toString(36)}`,
-    name: name.trim(),
-    target,
-    saved: 0,
-    due: due || '',
-  });
-  persist();
-}
-
-export function contributeToGoal(id, amount) {
+export function addToGoal(state, id, amount) {
   const goal = state.goals.find((g) => g.id === id);
-  if (!goal) return;
-  goal.saved = Math.max(0, Math.round((goal.saved + amount) * 100) / 100);
-  persist();
+  if (!goal) return null;
+  goal.saved = Math.min(goal.target, Math.round((goal.saved + amount) * 100) / 100);
+  saveState(state);
+  return goal;
 }
 
-export function deleteGoal(id) {
-  state.goals = state.goals.filter((g) => g.id !== id);
-  persist();
-}
-
-// --- Bills ------------------------------------------------------------------
-
-export function toggleBillPaid(id, monthKey) {
-  const bill = state.bills.find((b) => b.id === id);
-  if (!bill) return;
-  bill.paidMonths = bill.paidMonths || {};
-  if (bill.paidMonths[monthKey]) delete bill.paidMonths[monthKey];
-  else bill.paidMonths[monthKey] = true;
-  persist();
-}
-
-export function addBill({ name, amount, day, category }) {
-  state.bills.push({
-    id: `bill-${Date.now().toString(36)}`,
+export function addGoal(state, name, target) {
+  const goal = {
+    id: "u" + Date.now().toString(36),
     name: name.trim(),
-    amount,
-    day,
-    category,
-    paidMonths: {},
-  });
-  persist();
+    saved: 0,
+    target: Math.max(1, Math.round(target)),
+    note: "A new goal for the household.",
+  };
+  state.goals.push(goal);
+  saveState(state);
+  return goal;
 }
 
-export function deleteBill(id) {
-  state.bills = state.bills.filter((b) => b.id !== id);
-  persist();
+export function setBillPaid(state, id, paid) {
+  const bill = state.bills.find((b) => b.id === id);
+  if (!bill) return null;
+  bill.paid = paid;
+  saveState(state);
+  return bill;
+}
+
+export function addBill(state, name, amount, dueDay) {
+  const bill = {
+    id: "u" + Date.now().toString(36),
+    name: name.trim(),
+    amount: Math.round(amount * 100) / 100,
+    dueDay: Math.min(28, Math.max(1, dueDay)),
+    autopay: false,
+    paid: false,
+  };
+  state.bills.push(bill);
+  saveState(state);
+  return bill;
 }

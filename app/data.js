@@ -1,144 +1,148 @@
-// HomeLedger's vocabulary: the spending categories a household really uses,
-// plus the starter household the site opens with.
-//
-// The starter figures are built relative to *today*, so the first time the
-// site opens the current month already feels lived in — paydays in, rent
-// out, groceries spread through the month — and the five months before it
-// give the charts a genuine history. A small seeded random varies the
-// amounts month to month, so the numbers read like a household, not a table.
+// Seed data for HomeLedger. The Hartono household: Maya (teacher) and
+// Dimas (engineer), with kids Kirana and Bima. November 2026 is the
+// current month; June–October are kept as history for the Insights page.
+// Spending is negative, income positive. All figures are US dollars.
 
-export const EXPENSE_CATEGORIES = [
-  { id: 'housing', name: 'Housing & Rent', color: '#2f6f4e' },
-  { id: 'groceries', name: 'Groceries', color: '#7fb069' },
-  { id: 'utilities', name: 'Utilities & Bills', color: '#e0a458' },
-  { id: 'transport', name: 'Transport', color: '#4d96ff' },
-  { id: 'dining', name: 'Dining Out', color: '#ef6461' },
-  { id: 'health', name: 'Health & Pharmacy', color: '#9b5de5' },
-  { id: 'kids', name: 'Kids & School', color: '#f15bb5' },
-  { id: 'fun', name: 'Fun & Streaming', color: '#00bbf9' },
-  { id: 'shopping', name: 'Shopping & Home', color: '#8d6e63' },
-  { id: 'other', name: 'Everything Else', color: '#90a4ae' },
+export const CURRENT_MONTH = "2026-11";
+export const TODAY = "2026-11-26";
+export const HOUSEHOLD = "The Hartono household";
+
+export const CATEGORIES = [
+  { key: "housing", label: "Housing", color: "#1f5c46", budget: 1850 },
+  { key: "groceries", label: "Groceries", color: "#2e7d4f", budget: 720 },
+  { key: "utilities", label: "Utilities", color: "#2f6f8f", budget: 260 },
+  { key: "transport", label: "Transport", color: "#7a5c2e", budget: 310 },
+  { key: "dining", label: "Dining out", color: "#b3402e", budget: 240 },
+  { key: "fun", label: "Fun & outings", color: "#8a5fb0", budget: 180 },
+  { key: "health", label: "Health", color: "#3a7d7a", budget: 150 },
+  { key: "kids", label: "Kids", color: "#c97b2d", budget: 320 },
+  { key: "clothing", label: "Clothing", color: "#5b6b8c", budget: 120 },
+  { key: "savings", label: "Savings", color: "#e8a13a", budget: 900 },
 ];
 
-export const INCOME_CATEGORIES = [
-  { id: 'salary', name: 'Salary', color: '#2f6f4e' },
-  { id: 'freelance', name: 'Freelance & Side Work', color: '#588157' },
-  { id: 'other-in', name: 'Other Income', color: '#a3b18a' },
+export function categoryOf(key) {
+  return CATEGORIES.find((c) => c.key === key) || { key, label: key, color: "#888888", budget: 0 };
+}
+
+export const SPENDING_KEYS = CATEGORIES.filter((c) => c.key !== "savings").map((c) => c.key);
+
+const PAYEES = {
+  housing: ["Hartono Property — rent"],
+  groceries: ["GreenMart", "FreshBox Market", "Pasar Pagi"],
+  utilities: ["City Power", "City Water", "NetHome"],
+  transport: ["Shell Station", "CityTransit", "GoRide"],
+  dining: ["Warung Sari", "Kopi Kita", "Bakso Pak Budi"],
+  fun: ["Cineplex", "BookHaven", "GameZone"],
+  health: ["VitaPlus Pharmacy", "DentalCare", "FitGym"],
+  kids: ["Piano lessons — Kirana", "SportZone", "School Supplies Co"],
+  clothing: ["ModaCo", "Uniqlo", "Thrift Corner"],
+  savings: ["Transfer to emergency fund"],
+};
+
+// November 2026, written out in full: this is the month the
+// dashboard, transactions and budgets pages show.
+export const NOVEMBER_TRANSACTIONS = [
+  { id: "n01", date: "2026-11-01", payee: "Maya — salary", category: "income", amount: 1700 },
+  { id: "n02", date: "2026-11-01", payee: "Hartono Property — rent", category: "housing", amount: -1750 },
+  { id: "n03", date: "2026-11-02", payee: "GreenMart", category: "groceries", amount: -86.4 },
+  { id: "n04", date: "2026-11-03", payee: "Shell Station", category: "transport", amount: -42 },
+  { id: "n05", date: "2026-11-04", payee: "Warung Sari", category: "dining", amount: -38.5 },
+  { id: "n06", date: "2026-11-05", payee: "Dimas — salary", category: "income", amount: 2050 },
+  { id: "n07", date: "2026-11-06", payee: "City Power", category: "utilities", amount: -118 },
+  { id: "n08", date: "2026-11-07", payee: "GreenMart", category: "groceries", amount: -94.2 },
+  { id: "n09", date: "2026-11-08", payee: "SportZone — sneakers for Bima", category: "kids", amount: -68 },
+  { id: "n10", date: "2026-11-09", payee: "VitaPlus Pharmacy", category: "health", amount: -34.8 },
+  { id: "n11", date: "2026-11-10", payee: "Cineplex — movie night", category: "fun", amount: -32 },
+  { id: "n12", date: "2026-11-12", payee: "NetHome — internet", category: "utilities", amount: -65 },
+  { id: "n13", date: "2026-11-13", payee: "GreenMart", category: "groceries", amount: -77.9 },
+  { id: "n14", date: "2026-11-14", payee: "CityTransit — bus passes", category: "transport", amount: -48 },
+  { id: "n15", date: "2026-11-15", payee: "Maya — salary", category: "income", amount: 1700 },
+  { id: "n16", date: "2026-11-15", payee: "Transfer to emergency fund", category: "savings", amount: -450 },
+  { id: "n17", date: "2026-11-16", payee: "Kopi Kita", category: "dining", amount: -24.6 },
+  { id: "n18", date: "2026-11-17", payee: "City Water", category: "utilities", amount: -46 },
+  { id: "n19", date: "2026-11-18", payee: "ModaCo — winter jackets", category: "clothing", amount: -112 },
+  { id: "n20", date: "2026-11-19", payee: "GreenMart", category: "groceries", amount: -102.3 },
+  { id: "n21", date: "2026-11-20", payee: "Dimas — salary", category: "income", amount: 2050 },
+  { id: "n22", date: "2026-11-21", payee: "Tutoring — Maya", category: "income", amount: 120 },
+  { id: "n23", date: "2026-11-22", payee: "Shell Station", category: "transport", amount: -38.75 },
+  { id: "n24", date: "2026-11-23", payee: "Piano lessons — Kirana", category: "kids", amount: -90 },
+  { id: "n25", date: "2026-11-24", payee: "Warung Sari", category: "dining", amount: -41.2 },
+  { id: "n26", date: "2026-11-25", payee: "GreenMart", category: "groceries", amount: -88.1 },
+  { id: "n27", date: "2026-11-26", payee: "VitaPlus Pharmacy", category: "health", amount: -22.4 },
 ];
 
-export function categoryById(id) {
-  return (
-    EXPENSE_CATEGORIES.find((c) => c.id === id) ||
-    INCOME_CATEGORIES.find((c) => c.id === id) ||
-    EXPENSE_CATEGORIES[EXPENSE_CATEGORIES.length - 1]
-  );
+// Monthly spending totals for June–October 2026, used to build the
+// history the Insights page charts. Each month's total per category is
+// split across two ordinary purchases below.
+const PAST_MONTH_TOTALS = {
+  "2026-06": { housing: 1750, groceries: 668, utilities: 244, transport: 296, dining: 212, fun: 164, health: 88, kids: 274, clothing: 96 },
+  "2026-07": { housing: 1750, groceries: 702, utilities: 238, transport: 322, dining: 268, fun: 196, health: 132, kids: 301, clothing: 154 },
+  "2026-08": { housing: 1750, groceries: 655, utilities: 271, transport: 288, dining: 198, fun: 148, health: 74, kids: 356, clothing: 62 },
+  "2026-09": { housing: 1750, groceries: 711, utilities: 252, transport: 305, dining: 231, fun: 171, health: 118, kids: 289, clothing: 138 },
+  "2026-10": { housing: 1750, groceries: 689, utilities: 247, transport: 341, dining: 254, fun: 183, health: 96, kids: 312, clothing: 84 },
+};
+
+export const PAST_MONTHS = Object.keys(PAST_MONTH_TOTALS);
+
+export const SEED_GOALS = [
+  { id: "g1", name: "Emergency fund", saved: 4350, target: 6000, note: "Six months of essentials, for a rainy day." },
+  { id: "g2", name: "Family holiday — Lombok", saved: 1150, target: 2400, note: "Flights and a beach house next July." },
+  { id: "g3", name: "Laptop for Kirana", saved: 520, target: 900, note: "For schoolwork and her coding club." },
+];
+
+export const SEED_BILLS = [
+  { id: "b1", name: "Rent — Hartono Property", amount: 1750, dueDay: 1, autopay: true, paid: true },
+  { id: "b2", name: "Electricity — City Power", amount: 118, dueDay: 12, autopay: true, paid: true },
+  { id: "b3", name: "Water — City Water", amount: 46, dueDay: 15, autopay: true, paid: true },
+  { id: "b4", name: "Internet — NetHome", amount: 65, dueDay: 18, autopay: true, paid: true },
+  { id: "b5", name: "Home insurance", amount: 132, dueDay: 27, autopay: false, paid: false },
+  { id: "b6", name: "Phone — Dimas", amount: 84, dueDay: 28, autopay: false, paid: false },
+  { id: "b7", name: "Gym — FitGym", amount: 45, dueDay: 8, autopay: true, paid: true },
+  { id: "b8", name: "Streaming — CineStream", amount: 16, dueDay: 9, autopay: true, paid: true },
+];
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
 }
 
-// A small deterministic random: the same month always seeds the same figures.
-function seededRandom(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
-function iso(year, monthIndex, day) {
-  return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
-let nextId = 1;
-function tx(date, type, category, note, amount) {
-  return { id: `seed-${nextId++}`, date, type, category, note, amount };
-}
-
-// Build the starter household: six months of entries ending this month,
-// a monthly limit per category, three savings goals and the recurring bills.
-export function seedState(now = new Date()) {
-  nextId = 1;
-  const transactions = [];
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const today = now.getDate();
-
-  for (let back = 5; back >= 0; back--) {
-    const d = new Date(year, month - back, 1);
-    const y = d.getFullYear();
-    const m = d.getMonth();
-    const rand = seededRandom(y * 100 + m);
-    const daysInMonth = new Date(y, m + 1, 0).getDate();
-    const lastDay = back === 0 ? today : daysInMonth;
-    const drift = 1 + (rand() - 0.5) * 0.14; // this month runs a little hot or cool
-
-    const add = (day, type, category, note, amount) => {
-      if (day <= lastDay) transactions.push(tx(iso(y, m, day), type, category, note, Math.round(amount * 100) / 100));
-    };
-
-    add(1, 'income', 'salary', 'Salary — Maya', 3420);
-    add(15, 'income', 'salary', 'Salary — Daniel', 2185);
-    if (rand() > 0.45) add(9 + Math.floor(rand() * 8), 'income', 'freelance', 'Freelance design invoice', 240 + rand() * 260);
-
-    add(2, 'expense', 'housing', 'Rent — Maple Court apartment', 1650);
-    add(3, 'expense', 'utilities', 'Electricity bill', (86 + rand() * 30) * drift);
-    add(6, 'expense', 'utilities', 'Water & trash', 54 + rand() * 10);
-    add(11, 'expense', 'utilities', 'Internet — fiber 300', 59.99);
-    add(4, 'expense', 'transport', 'Car insurance', 142);
-    add(18, 'expense', 'transport', 'Fuel', (64 + rand() * 30) * drift);
-    add(23, 'expense', 'transport', 'Metro cards top-up', 40);
-
-    const groceryTrips = [
-      [3, 'Weekly groceries — GreenMart'],
-      [8, 'Groceries — farmers market'],
-      [13, 'Weekly groceries — GreenMart'],
-      [19, 'Groceries — Asian market run'],
-      [24, 'Weekly groceries — GreenMart'],
-      [27, 'Top-up: milk, eggs, fruit'],
-    ];
-    for (const [day, note] of groceryTrips) add(day, 'expense', 'groceries', note, (68 + rand() * 62) * drift);
-
-    add(7, 'expense', 'dining', 'Pizza night with the kids', 38 + rand() * 14);
-    add(16, 'expense', 'dining', 'Lunch — noodle bar', 24 + rand() * 10);
-    if (rand() > 0.35) add(25, 'expense', 'dining', 'Date night — trattoria', 72 + rand() * 30);
-
-    add(5, 'expense', 'fun', 'Streaming bundle', 27.99);
-    add(20, 'expense', 'fun', rand() > 0.5 ? 'Cinema — family matinee' : 'Board game for family night', 32 + rand() * 22);
-    add(10, 'expense', 'health', 'Pharmacy — vitamins & refills', 28 + rand() * 26);
-    if (back % 2 === 0) add(21, 'expense', 'health', 'Dentist check-up', 85);
-    add(12, 'expense', 'kids', 'School supplies & activity fees', (46 + rand() * 30) * drift);
-    add(26, 'expense', 'kids', 'Swimming lessons', 60);
-    if (rand() > 0.4) add(14 + Math.floor(rand() * 9), 'expense', 'shopping', rand() > 0.5 ? 'Home store — storage boxes' : 'Clothing — kids shoes', 42 + rand() * 58);
-    if (rand() > 0.55) add(17, 'expense', 'other', 'Gift for a birthday', 30 + rand() * 25);
-  }
-
-  transactions.sort((a, b) => (a.date < b.date ? -1 : 1));
-
+// Build the full history: November's written-out rows plus, for each
+// earlier month, two ordinary purchases per category that add up to
+// that month's totals, and the two salaries each month.
+export function buildSeed() {
+  const transactions = [...NOVEMBER_TRANSACTIONS];
+  PAST_MONTHS.forEach((month, mi) => {
+    const totals = PAST_MONTH_TOTALS[month];
+    for (const cat of Object.keys(totals)) {
+      const total = totals[cat];
+      const names = PAYEES[cat];
+      const first = round2(total * 0.55);
+      const second = round2(total - first);
+      transactions.push({
+        id: `h-${month}-${cat}-a`,
+        date: `${month}-06`,
+        payee: names[mi % names.length],
+        category: cat,
+        amount: -first,
+      });
+      transactions.push({
+        id: `h-${month}-${cat}-b`,
+        date: `${month}-19`,
+        payee: names[(mi + 1) % names.length],
+        category: cat,
+        amount: -second,
+      });
+    }
+    transactions.push({ id: `h-${month}-inc-a`, date: `${month}-01`, payee: "Maya — salary", category: "income", amount: 1700 });
+    transactions.push({ id: `h-${month}-inc-b`, date: `${month}-05`, payee: "Dimas — salary", category: "income", amount: 2050 });
+    transactions.push({ id: `h-${month}-inc-c`, date: `${month}-15`, payee: "Maya — salary", category: "income", amount: 1700 });
+    transactions.push({ id: `h-${month}-inc-d`, date: `${month}-20`, payee: "Dimas — salary", category: "income", amount: 2050 });
+    transactions.push({ id: `h-${month}-sav`, date: `${month}-15`, payee: "Transfer to emergency fund", category: "savings", amount: -450 });
+  });
+  transactions.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return {
-    version: 1,
     transactions,
-    budgets: {
-      housing: 1700,
-      groceries: 620,
-      utilities: 320,
-      transport: 300,
-      dining: 180,
-      health: 160,
-      kids: 220,
-      fun: 120,
-      shopping: 200,
-      other: 100,
-    },
-    goals: [
-      { id: 'goal-trip', name: 'Family trip to the coast', target: 2400, saved: 1350, due: '2027-06-30' },
-      { id: 'goal-buffer', name: 'Emergency buffer', target: 6000, saved: 3850, due: '2027-12-31' },
-      { id: 'goal-laptop', name: 'New laptop for Daniel', target: 1100, saved: 420, due: '2027-03-31' },
-    ],
-    bills: [
-      { id: 'bill-rent', name: 'Rent — Maple Court', amount: 1650, day: 2, category: 'housing', paidMonths: {} },
-      { id: 'bill-electric', name: 'Electricity', amount: 104, day: 5, category: 'utilities', paidMonths: {} },
-      { id: 'bill-internet', name: 'Internet — fiber 300', amount: 59.99, day: 11, category: 'utilities', paidMonths: {} },
-      { id: 'bill-insurance', name: 'Car insurance', amount: 142, day: 4, category: 'transport', paidMonths: {} },
-      { id: 'bill-streaming', name: 'Streaming bundle', amount: 27.99, day: 5, category: 'fun', paidMonths: {} },
-      { id: 'bill-swim', name: 'Swimming lessons', amount: 60, day: 26, category: 'kids', paidMonths: {} },
-    ],
+    budgets: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.budget])),
+    goals: SEED_GOALS.map((g) => ({ ...g })),
+    bills: SEED_BILLS.map((b) => ({ ...b })),
   };
 }
